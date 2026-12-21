@@ -1123,7 +1123,7 @@ export function Court3DView() {
         initialCorner="top-left"
         title="Lapangan Voli 3D"
         subtitle="Geser"
-        className="w-[min(320px,80vw)]"
+        className="w-[min(280px,calc(100vw-24px))] sm:w-[min(320px,80vw)]"
         headerRight={
           <span className="px-2 py-0.5 rounded bg-[#0284C7] text-[10px] font-bold">
             {meta.label}
@@ -1306,7 +1306,7 @@ export function Court3DView() {
           </button>
         </div>
       ) : (
-        <div className="absolute bottom-2.5 left-3 right-3 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+        <div className="absolute bottom-2 left-2 right-2 sm:bottom-2.5 sm:left-3 sm:right-3 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
           {/* Compact Floating Settings Popover (Format, Net, Camera, Rotation, Labels, Size, Reset) */}
           {settingsOpen && (
             <div className="pointer-events-auto self-end w-[min(360px,94vw)] rounded-xl bg-[#0F172A]/96 border border-white/15 shadow-2xl p-3 text-white space-y-2.5">
