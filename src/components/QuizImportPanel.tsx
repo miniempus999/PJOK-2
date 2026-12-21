@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { QuizQuestion, TechniqueId } from '../types/pjok';
-import { TECHNIQUE_SPECS } from '../lib/volleyballRules';
+import { ALL_TECHNIQUE_SPECS } from '../lib/volleyballRules';
 import {
   downloadDraftsAsJson,
   downloadJsonTemplate,
@@ -188,9 +188,9 @@ export function QuizImportPanel({
             <option value="auto">
               Semua Teknik Dasar — Deteksi Otomatis (Rekomendasi)
             </option>
-            {TECHNIQUE_SPECS.map((t) => (
+            {ALL_TECHNIQUE_SPECS.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.title}
+                {t.sport === 'sepak_bola' ? `[Sepak Bola] ${t.title}` : `[Voli] ${t.title}`}
               </option>
             ))}
           </select>
@@ -325,7 +325,7 @@ export function QuizImportPanel({
                         className="px-2 py-1 rounded bg-white border border-sky-200 text-[#0284C7] text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
                         aria-label="Pilih teknik soal"
                       >
-                        {TECHNIQUE_SPECS.map((t) => (
+                        {ALL_TECHNIQUE_SPECS.map((t) => (
                           <option key={t.id} value={t.id}>
                             {t.shortTitle}
                           </option>

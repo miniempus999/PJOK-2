@@ -13,12 +13,28 @@ const VALID_TECHNIQUES = new Set<TechniqueId>([
   'passing_atas',
   'servis_bawah',
   'servis_atas',
+  'sb_passing_dalam',
+  'sb_kontrol_bola',
+  'sb_menendang_punggung',
+  'sb_sundulan',
 ]);
 
 const LETTER_TO_INDEX: Record<string, number> = { A: 0, B: 1, C: 2, D: 3 };
 
 function detectTechnique(text: string, fallback: ImportDefaultTechnique): TechniqueId {
   const lower = text.toLowerCase();
+  if (lower.includes('sb_passing_dalam') || lower.includes('passing kaki dalam') || lower.includes('passing dalam')) {
+    return 'sb_passing_dalam';
+  }
+  if (lower.includes('sb_kontrol_bola') || lower.includes('kontrol bola') || lower.includes('stop bola')) {
+    return 'sb_kontrol_bola';
+  }
+  if (lower.includes('sb_menendang_punggung') || lower.includes('shooting') || lower.includes('menendang')) {
+    return 'sb_menendang_punggung';
+  }
+  if (lower.includes('sb_sundulan') || lower.includes('sundul') || lower.includes('heading')) {
+    return 'sb_sundulan';
+  }
   if (lower.includes('passing_atas') || lower.includes('passing atas')) return 'passing_atas';
   if (lower.includes('servis_atas') || lower.includes('servis atas') || lower.includes('service atas')) {
     return 'servis_atas';
@@ -33,7 +49,10 @@ function detectTechnique(text: string, fallback: ImportDefaultTechnique): Techni
   if (lower.includes('passing_bawah') || lower.includes('passing bawah')) return 'passing_bawah';
 
   if (fallback === 'auto') {
-    // Keyword scoring across all basic volleyball techniques
+    if (/(kaki dalam|umpan pendek.*sepak)/.test(lower)) return 'sb_passing_dalam';
+    if (/(meredam|kontrol bola|menghentikan bola)/.test(lower)) return 'sb_kontrol_bola';
+    if (/(punggung kaki|tendangan keras|mistar|gawang)/.test(lower)) return 'sb_menendang_punggung';
+    if (/(dahi.*bola|menyundul|ubun-ubun|heading)/.test(lower)) return 'sb_sundulan';
     if (/(dahi|atas kepala.*jari|mangkuk|umpan halus|ujung jari)/.test(lower)) {
       return 'passing_atas';
     }

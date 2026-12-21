@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react';
 import { Award, Download, Search, Trash2, Trophy } from 'lucide-react';
 import type { StudentScoreRecord, TechniqueId } from '../types/pjok';
 import { exportRecordsToCsv } from '../lib/scoreStorage';
-import { TECHNIQUE_SPECS } from '../lib/volleyballRules';
+import { getTechniquesForSport } from '../lib/volleyballRules';
 import { getSportBranchLabel, type BrandingConfig } from '../lib/brandingStorage';
 import { AthleticBanner } from './AthleticBanner';
 
 interface ScoresViewProps {
   records: StudentScoreRecord[];
   branding: BrandingConfig;
+  onChangeSport: (sport: 'bola_voli' | 'sepak_bola') => void;
   onOpenBranding: () => void;
   onDeleteRecord: (id: string) => void;
   onClearAll: () => void;
@@ -17,25 +18,33 @@ interface ScoresViewProps {
 export function ScoresView({
   records,
   branding,
+  onChangeSport,
   onOpenBranding,
   onDeleteRecord,
   onClearAll,
 }: ScoresViewProps) {
+  const activeSport: 'bola_voli' | 'sepak_bola' =
+    branding.activeSport === 'sepak_bola' ? 'sepak_bola' : 'bola_voli';
+  const sportTechs = useMemo(() => getTechniquesForSport(activeSport), [activeSport]);
+  const sportTechIds = useMemo(() => new Set(sportTechs.map((t) => t.id)), [sportTechs]);
+
   const [query, setQuery] = useState('');
   const [filterTech, setFilterTech] = useState<'all' | TechniqueId>('all');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return records.filter((r) => {
-      const matchTech = filterTech === 'all' || r.techniqueId === filterTech;
+      const matchSport = sportTechIds.has(r.techniqueId);
+      const matchTech =
+        filterTech === 'all' || !sportTechIds.has(filterTech) || r.techniqueId === filterTech;
       const matchQuery =
         !q ||
         r.studentName.toLowerCase().includes(q) ||
         r.className.toLowerCase().includes(q) ||
         r.techniqueTitle.toLowerCase().includes(q);
-      return matchTech && matchQuery;
+      return matchSport && matchTech && matchQuery;
     });
-  }, [records, query, filterTech]);
+  }, [records, query, filterTech, sportTechIds]);
 
   const stats = useMemo(() => {
     if (filtered.length === 0) return { count: 0, avg: 0, best: 0, reps: 0, topName: '' };
@@ -136,32 +145,65 @@ export function ScoresView({
           />
         </div>
 
-        <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto max-w-full">
-          <button
-            type="button"
-            onClick={() => setFilterTech('all')}
-            className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
-              filterTech === 'all'
-                ? 'bg-[#131A4D] text-white shadow-sm'
-                : 'text-slate-700 hover:bg-white/70'
-            }`}
-          >
-            Semua
-          </button>
-          {TECHNIQUE_SPECS.map((t) => (
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
+          <div className="flex items-center gap-1 p-1 bg-[#131A4D] rounded-xl shrink-0">
             <button
-              key={t.id}
               type="button"
-              onClick={() => setFilterTech(t.id)}
+              onClick={() => {
+                onChangeSport('bola_voli');
+                setFilterTech('all');
+              }}
+              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+                activeSport === 'bola_voli'
+                  ? 'bg-[#FACC15] text-[#0F172A]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              Voli
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                onChangeSport('sepak_bola');
+                setFilterTech('all');
+              }}
+              className={`min-h-[38px] px-3.5 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap ${
+                activeSport === 'sepak_bola'
+                  ? 'bg-[#FACC15] text-[#0F172A]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              Sepak Bola
+            </button>
+          </div>
+
+          <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto no-scrollbar max-w-full">
+            <button
+              type="button"
+              onClick={() => setFilterTech('all')}
               className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                filterTech === t.id
+                filterTech === 'all'
                   ? 'bg-[#131A4D] text-white shadow-sm'
                   : 'text-slate-700 hover:bg-white/70'
               }`}
             >
-              {t.shortTitle}
+              Semua
             </button>
-          ))}
+            {sportTechs.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setFilterTech(t.id)}
+                className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                  filterTech === t.id
+                    ? 'bg-[#131A4D] text-white shadow-sm'
+                    : 'text-slate-700 hover:bg-white/70'
+                }`}
+              >
+                {t.shortTitle}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 

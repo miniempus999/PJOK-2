@@ -68,9 +68,13 @@ export function drawAlignmentGuide(
 
   // Short placement hint inside canvas
   const hint =
-    viewAngle === 'depan'
-      ? 'Menghadap depan · sambut bola dari arah layar'
-      : 'Berdiri menyamping · kepala sampai kaki masuk bingkai';
+    _techniqueId === 'sb_sundulan'
+      ? 'Cukup pinggang–kepala terlihat · sambut bola dengan dahi'
+      : _techniqueId.startsWith('sb_')
+        ? 'Berdiri 2,2–3,5 m agar badan sampai kaki terlihat utuh'
+        : viewAngle === 'depan'
+          ? 'Menghadap depan · sambut bola dari arah layar'
+          : 'Berdiri menyamping · kepala sampai kaki masuk bingkai';
   ctx.setLineDash([]);
   const fontSize = Math.max(12, Math.min(18, width * 0.017));
   ctx.font = `600 ${fontSize}px "Plus Jakarta Sans", sans-serif`;

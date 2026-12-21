@@ -28,8 +28,8 @@ export const SPORT_BRANCHES: SportBranchMeta[] = [
   {
     id: 'sepak_bola',
     label: 'Sepak Bola',
-    available: false,
-    summary: 'Rencana modul: passing kaki dalam, kontrol bola, tendangan & formasi lapangan.',
+    available: true,
+    summary: 'Analisis kaki & sundulan via kamera, lapangan 3D 360°, bank soal & rekap nilai aktif.',
   },
   {
     id: 'bola_basket',

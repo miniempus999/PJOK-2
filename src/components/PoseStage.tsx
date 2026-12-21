@@ -54,7 +54,11 @@ import {
   type DelegateMode,
   type ModelQuality,
 } from '../lib/poseLandmarker';
-import { buildDemoPose, evaluateTechnique, TECHNIQUE_SPECS } from '../lib/volleyballRules';
+import {
+  buildDemoPose,
+  evaluateTechnique,
+  getTechniquesForSport,
+} from '../lib/volleyballRules';
 import {
   drawAlignmentGuide,
   drawDemoBackdrop,
@@ -70,6 +74,8 @@ interface Stroke {
 }
 
 interface PoseStageProps {
+  activeSport: 'bola_voli' | 'sepak_bola';
+  onChangeSport: (sport: 'bola_voli' | 'sepak_bola') => void;
   techniqueId: TechniqueId;
   onSelectTechnique: (id: TechniqueId) => void;
   sourceMode: InputSourceMode;
@@ -139,6 +145,8 @@ const STATUS_META: Record<
 };
 
 export function PoseStage({
+  activeSport,
+  onChangeSport,
   techniqueId,
   onSelectTechnique,
   sourceMode,
@@ -1053,17 +1061,42 @@ export function PoseStage({
 
       {/* TOP FLOATING HUD BAR (slim, high-contrast, never crowds camera) */}
       <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        {/* Left: Technique tabs + view angle */}
-        <div className="flex flex-wrap items-center gap-2 pointer-events-auto">
-          <div className="flex items-center gap-0.5 p-1 rounded-lg bg-slate-950/70 backdrop-blur-md border border-white/15">
-            {TECHNIQUE_SPECS.map((spec) => {
+        {/* Left: Sport switcher + Technique tabs + view angle */}
+        <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          <div className="flex items-center gap-0.5 p-1 rounded-lg bg-[#131A4D]/92 backdrop-blur-md border border-[#FACC15]/40">
+            <button
+              type="button"
+              onClick={() => onChangeSport('bola_voli')}
+              className={`min-h-[34px] px-2.5 rounded-md text-[11px] md:text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                activeSport === 'bola_voli'
+                  ? 'bg-[#FACC15] text-[#0F172A]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              Voli
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeSport('sepak_bola')}
+              className={`min-h-[34px] px-2.5 rounded-md text-[11px] md:text-xs font-extrabold transition-colors cursor-pointer whitespace-nowrap ${
+                activeSport === 'sepak_bola'
+                  ? 'bg-[#FACC15] text-[#0F172A]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              Sepak Bola
+            </button>
+          </div>
+
+          <div className="flex items-center gap-0.5 p-1 rounded-lg bg-slate-950/70 backdrop-blur-md border border-white/15 overflow-x-auto no-scrollbar max-w-[92vw]">
+            {getTechniquesForSport(activeSport).map((spec) => {
               const active = spec.id === techniqueId;
               return (
                 <button
                   key={spec.id}
                   type="button"
                   onClick={() => onSelectTechnique(spec.id)}
-                  className={`min-h-[36px] px-3.5 rounded-md text-xs md:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[34px] px-3 rounded-md text-xs md:text-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? 'bg-[#0284C7] text-white'
                       : 'text-slate-200 hover:bg-white/10'
@@ -1521,7 +1554,7 @@ export function PoseStage({
                   onClick={handleTossNow}
                   className="min-h-[42px] px-4 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs md:text-sm font-bold transition-colors cursor-pointer whitespace-nowrap shadow-md"
                 >
-                  Lempar Bola
+                  {activeSport === 'sepak_bola' ? 'Umpan Bola' : 'Lempar Bola'}
                 </button>
               )}
 

@@ -1,4 +1,14 @@
-export type TechniqueId = 'passing_bawah' | 'passing_atas' | 'servis_bawah' | 'servis_atas';
+export type SportId = 'bola_voli' | 'sepak_bola';
+
+export type TechniqueId =
+  | 'passing_bawah'
+  | 'passing_atas'
+  | 'servis_bawah'
+  | 'servis_atas'
+  | 'sb_passing_dalam'
+  | 'sb_kontrol_bola'
+  | 'sb_menendang_punggung'
+  | 'sb_sundulan';
 
 export type MetricStatus = 'ideal' | 'hampir' | 'koreksi' | 'tidak_terlihat';
 
@@ -72,6 +82,7 @@ export interface TechniqueEvaluation {
 
 export interface TechniqueSpec {
   id: TechniqueId;
+  sport?: SportId;
   title: string;
   shortTitle: string;
   cameraAngle: string;

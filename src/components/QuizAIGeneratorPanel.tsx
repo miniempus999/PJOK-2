@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { QuizQuestion, TechniqueId } from '../types/pjok';
-import { TECHNIQUE_SPECS } from '../lib/volleyballRules';
+import { ALL_TECHNIQUE_SPECS } from '../lib/volleyballRules';
 
 interface QuizAIGeneratorPanelProps {
   onAddQuestions: (questions: QuizQuestion[]) => void;
@@ -232,16 +232,16 @@ export function QuizAIGeneratorPanel({
       {/* Generation parameters */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         <div className="space-y-1.5">
-          <label className="text-xs font-semibold text-slate-700">Teknik Bola Voli</label>
+          <label className="text-xs font-semibold text-slate-700">Teknik PJOK</label>
           <select
             value={techniqueId}
             onChange={(e) => setTechniqueId(e.target.value as 'all' | TechniqueId)}
             className="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#0284C7]"
           >
             <option value="all">Semua Teknik (Campuran)</option>
-            {TECHNIQUE_SPECS.map((t) => (
+            {ALL_TECHNIQUE_SPECS.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.title}
+                {t.sport === 'sepak_bola' ? `[Sepak Bola] ${t.title}` : `[Voli] ${t.title}`}
               </option>
             ))}
           </select>
@@ -374,7 +374,7 @@ export function QuizAIGeneratorPanel({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {drafts.map((d) => {
-              const spec = TECHNIQUE_SPECS.find((t) => t.id === d.techniqueId);
+              const spec = ALL_TECHNIQUE_SPECS.find((t) => t.id === d.techniqueId);
               return (
                 <article
                   key={d.tempId}

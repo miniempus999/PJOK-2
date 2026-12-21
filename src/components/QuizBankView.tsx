@@ -14,7 +14,11 @@ import {
   X,
 } from 'lucide-react';
 import type { QuizQuestion, TechniqueId } from '../types/pjok';
-import { TECHNIQUE_SPECS } from '../lib/volleyballRules';
+import {
+  ALL_TECHNIQUE_SPECS,
+  getDefaultTechniqueForSport,
+  getTechniquesForSport,
+} from '../lib/volleyballRules';
 import { compressImageFileToDataUrl, resolveQuizMedia } from '../lib/quizMedia';
 import { getSportBranchLabel, type BrandingConfig } from '../lib/brandingStorage';
 import { AthleticBanner } from './AthleticBanner';
@@ -25,6 +29,7 @@ import { QuizImportPanel } from './QuizImportPanel';
 interface QuizBankViewProps {
   questions: QuizQuestion[];
   branding: BrandingConfig;
+  onChangeSport: (sport: 'bola_voli' | 'sepak_bola') => void;
   onOpenBranding: () => void;
   onSaveQuestion: (q: QuizQuestion) => void;
   onSaveManyQuestions: (questions: QuizQuestion[]) => void;
@@ -38,6 +43,7 @@ const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
 export function QuizBankView({
   questions,
   branding,
+  onChangeSport,
   onOpenBranding,
   onSaveQuestion,
   onSaveManyQuestions,
@@ -45,13 +51,20 @@ export function QuizBankView({
   onResetDefaults,
   onNotify,
 }: QuizBankViewProps) {
+  const activeSport: 'bola_voli' | 'sepak_bola' =
+    branding.activeSport === 'sepak_bola' ? 'sepak_bola' : 'bola_voli';
+  const sportTechs = useMemo(() => getTechniquesForSport(activeSport), [activeSport]);
+  const sportTechIds = useMemo(() => new Set(sportTechs.map((t) => t.id)), [sportTechs]);
+
   const [filterTech, setFilterTech] = useState<'all' | TechniqueId>('all');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
 
-  const [techniqueId, setTechniqueId] = useState<TechniqueId>('passing_bawah');
+  const [techniqueId, setTechniqueId] = useState<TechniqueId>(
+    getDefaultTechniqueForSport(activeSport),
+  );
   const [prompt, setPrompt] = useState('');
   const [options, setOptions] = useState<[string, string, string, string]>(['', '', '', '']);
   const [correctIndex, setCorrectIndex] = useState(0);
@@ -63,31 +76,40 @@ export function QuizBankView({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const sportQuestions = useMemo(
+    () => questions.filter((q) => sportTechIds.has(q.techniqueId)),
+    [questions, sportTechIds],
+  );
+
   const filtered = useMemo(
     () =>
-      filterTech === 'all'
-        ? questions
-        : questions.filter((q) => q.techniqueId === filterTech),
-    [questions, filterTech],
+      filterTech === 'all' || !sportTechIds.has(filterTech)
+        ? sportQuestions
+        : sportQuestions.filter((q) => q.techniqueId === filterTech),
+    [sportQuestions, filterTech, sportTechIds],
   );
 
   const withMediaCount = useMemo(
     () =>
-      questions.filter((q) => {
+      sportQuestions.filter((q) => {
         const m = resolveQuizMedia(q.mediaUrl, q.mediaHint);
         return m.kind !== 'none' && m.kind !== 'invalid';
       }).length,
-    [questions],
+    [sportQuestions],
   );
 
   const coveredTechniques = useMemo(
-    () => new Set(questions.map((q) => q.techniqueId)).size,
-    [questions],
+    () => new Set(sportQuestions.map((q) => q.techniqueId)).size,
+    [sportQuestions],
   );
 
   const resetForm = () => {
     setEditingId(null);
-    setTechniqueId(filterTech === 'all' ? 'passing_bawah' : filterTech);
+    setTechniqueId(
+      filterTech === 'all' || !sportTechIds.has(filterTech)
+        ? getDefaultTechniqueForSport(activeSport)
+        : filterTech,
+    );
     setPrompt('');
     setOptions(['', '', '', '']);
     setCorrectIndex(0);
@@ -238,9 +260,9 @@ export function QuizBankView({
         bottomSlot={
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 pt-4 border-t border-white/15">
             <div>
-              <span className="block text-[11px] font-medium text-sky-200">Total Soal Tersimpan</span>
+              <span className="block text-[11px] font-medium text-sky-200">Total Soal ({activeSport === 'sepak_bola' ? 'Sepak Bola' : 'Voli'})</span>
               <span className="block font-mono text-2xl font-bold tabular-nums text-white mt-0.5">
-                {questions.length}
+                {sportQuestions.length}
               </span>
             </div>
             <div>
@@ -252,7 +274,7 @@ export function QuizBankView({
             <div>
               <span className="block text-[11px] font-medium text-sky-200">Cakupan Teknik</span>
               <span className="block font-mono text-2xl font-bold tabular-nums text-white mt-0.5">
-                {coveredTechniques}/{TECHNIQUE_SPECS.length}
+                {coveredTechniques}/{sportTechs.length}
               </span>
             </div>
             <div>
@@ -315,9 +337,9 @@ export function QuizBankView({
                 onChange={(e) => setTechniqueId(e.target.value as TechniqueId)}
                 className="w-full min-h-[44px] px-3 rounded-lg border border-slate-300 bg-white text-sm font-medium text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#131A4D]"
               >
-                {TECHNIQUE_SPECS.map((t) => (
+                {ALL_TECHNIQUE_SPECS.map((t) => (
                   <option key={t.id} value={t.id}>
-                    {t.title}
+                    {t.sport === 'sepak_bola' ? `[Sepak Bola] ${t.title}` : `[Voli] ${t.title}`}
                   </option>
                 ))}
               </select>
@@ -481,36 +503,69 @@ export function QuizBankView({
         </form>
       )}
 
-      {/* Segmented Technique Filter Bar */}
-      <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto w-fit max-w-full">
-        <button
-          type="button"
-          onClick={() => setFilterTech('all')}
-          className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
-            filterTech === 'all'
-              ? 'bg-[#131A4D] text-white shadow-sm'
-              : 'text-slate-700 hover:bg-white/70'
-          }`}
-        >
-          Semua ({questions.length})
-        </button>
-        {TECHNIQUE_SPECS.map((t) => {
-          const count = questions.filter((q) => q.techniqueId === t.id).length;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setFilterTech(t.id)}
-              className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
-                filterTech === t.id
-                  ? 'bg-[#131A4D] text-white shadow-sm'
-                  : 'text-slate-700 hover:bg-white/70'
-              }`}
-            >
-              {t.shortTitle} ({count})
-            </button>
-          );
-        })}
+      {/* Sport Switcher + Segmented Technique Filter Bar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1 p-1 bg-[#131A4D] rounded-xl shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              onChangeSport('bola_voli');
+              setFilterTech('all');
+            }}
+            className={`min-h-[38px] px-4 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+              activeSport === 'bola_voli'
+                ? 'bg-[#FACC15] text-[#0F172A]'
+                : 'text-slate-200 hover:bg-white/10'
+            }`}
+          >
+            Bola Voli
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onChangeSport('sepak_bola');
+              setFilterTech('all');
+            }}
+            className={`min-h-[38px] px-4 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+              activeSport === 'sepak_bola'
+                ? 'bg-[#FACC15] text-[#0F172A]'
+                : 'text-slate-200 hover:bg-white/10'
+            }`}
+          >
+            Sepak Bola
+          </button>
+        </div>
+
+        <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-xl overflow-x-auto no-scrollbar max-w-full">
+          <button
+            type="button"
+            onClick={() => setFilterTech('all')}
+            className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
+              filterTech === 'all'
+                ? 'bg-[#131A4D] text-white shadow-sm'
+                : 'text-slate-700 hover:bg-white/70'
+            }`}
+          >
+            Semua ({sportQuestions.length})
+          </button>
+          {sportTechs.map((t) => {
+            const count = sportQuestions.filter((q) => q.techniqueId === t.id).length;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setFilterTech(t.id)}
+                className={`min-h-[38px] px-4 rounded-lg text-sm font-bold cursor-pointer whitespace-nowrap transition-colors ${
+                  filterTech === t.id
+                    ? 'bg-[#131A4D] text-white shadow-sm'
+                    : 'text-slate-700 hover:bg-white/70'
+                }`}
+              >
+                {t.shortTitle} ({count})
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Athletic Question Cards Grid */}
@@ -526,7 +581,7 @@ export function QuizBankView({
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {filtered.map((q, index) => {
-            const spec = TECHNIQUE_SPECS.find((t) => t.id === q.techniqueId);
+            const spec = ALL_TECHNIQUE_SPECS.find((t) => t.id === q.techniqueId);
             const media = resolveQuizMedia(q.mediaUrl, q.mediaHint);
             const orderNum = String(index + 1).padStart(2, '0');
             return (

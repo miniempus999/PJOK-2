@@ -11,7 +11,15 @@ const __dirname = path.dirname(__filename);
 const PORT = Number(process.env.PORT) || 3000;
 const IS_PROD = process.env.NODE_ENV === 'production';
 
-type TechniqueId = 'passing_bawah' | 'passing_atas' | 'servis_bawah' | 'servis_atas';
+type TechniqueId =
+  | 'passing_bawah'
+  | 'passing_atas'
+  | 'servis_bawah'
+  | 'servis_atas'
+  | 'sb_passing_dalam'
+  | 'sb_kontrol_bola'
+  | 'sb_menendang_punggung'
+  | 'sb_sundulan';
 type DifficultyId = 'mudah' | 'sedang' | 'sulit';
 type ModelId = 'gemini-helium' | 'gemini-3.5-flash-lite' | 'gemini-4-hydrogen';
 type ModelMode = 'auto' | ModelId;
@@ -53,10 +61,14 @@ const DEFAULT_RELAY_ORDER: ModelId[] = [
 const MODEL_LABEL_MAP = new Map<ModelId, string>(MODEL_CATALOG.map((m) => [m.id, m.label]));
 
 const TECHNIQUE_LABELS: Record<TechniqueId, string> = {
-  passing_bawah: 'Passing Bawah',
-  passing_atas: 'Passing Atas',
-  servis_bawah: 'Servis Bawah',
-  servis_atas: 'Servis Atas',
+  passing_bawah: 'Passing Bawah (Bola Voli)',
+  passing_atas: 'Passing Atas (Bola Voli)',
+  servis_bawah: 'Servis Bawah (Bola Voli)',
+  servis_atas: 'Servis Atas (Bola Voli)',
+  sb_passing_dalam: 'Passing Kaki Dalam (Sepak Bola)',
+  sb_kontrol_bola: 'Kontrol Bola (Sepak Bola)',
+  sb_menendang_punggung: 'Shooting Punggung Kaki (Sepak Bola)',
+  sb_sundulan: 'Menyundul / Heading (Sepak Bola)',
 };
 
 const VALID_TECHNIQUES = new Set<string>([
@@ -64,6 +76,10 @@ const VALID_TECHNIQUES = new Set<string>([
   'passing_atas',
   'servis_bawah',
   'servis_atas',
+  'sb_passing_dalam',
+  'sb_kontrol_bola',
+  'sb_menendang_punggung',
+  'sb_sundulan',
 ]);
 const VALID_DIFFICULTIES = new Set<string>(['mudah', 'sedang', 'sulit']);
 const VALID_MODEL_MODES = new Set<string>(['auto', ...DEFAULT_RELAY_ORDER]);
@@ -259,9 +275,13 @@ app.post('/api/quiz/generate', async (req: Request, res: Response) => {
   const topicFocus = sanitizeText(body.topicFocus, 180);
   const gradeLevel = sanitizeText(body.gradeLevel, 60) || 'Kelas 5 (Fase C)';
 
+  const isSoccer = techniqueId !== 'all' && techniqueId.startsWith('sb_');
+  const sportLabel =
+    techniqueId === 'all' ? 'bola voli dan sepak bola' : isSoccer ? 'sepak bola' : 'bola voli';
+
   const targetDesc =
     techniqueId === 'all'
-      ? 'campuran seimbang antara passing_bawah (Passing Bawah), passing_atas (Passing Atas), servis_bawah (Servis Bawah), dan servis_atas (Servis Atas)'
+      ? 'campuran seimbang antara teknik Bola Voli (passing_bawah, passing_atas, servis_bawah, servis_atas) dan Sepak Bola (sb_passing_dalam, sb_kontrol_bola, sb_menendang_punggung, sb_sundulan)'
       : `khusus teknik ${TECHNIQUE_LABELS[techniqueId]} (techniqueId: "${techniqueId}")`;
 
   const difficultyDesc =
@@ -272,7 +292,7 @@ app.post('/api/quiz/generate', async (req: Request, res: Response) => {
         : 'Sedang (aplikasi teknik dan posisi tubuh yang benar)';
 
   const promptText = [
-    `Buat tepat ${count} soal pilihan ganda PJOK bola voli dalam Bahasa Indonesia sesuai Kurikulum Merdeka.`,
+    `Buat tepat ${count} soal pilihan ganda PJOK ${sportLabel} dalam Bahasa Indonesia sesuai Kurikulum Merdeka.`,
     `Jenjang sasaran: ${gradeLevel}.`,
     `Materi teknik: ${targetDesc}.`,
     `Tingkat kesulitan: ${difficultyDesc}.`,
@@ -289,8 +309,17 @@ app.post('/api/quiz/generate', async (req: Request, res: Response) => {
       properties: {
         techniqueId: {
           type: 'string',
-          enum: ['passing_bawah', 'passing_atas', 'servis_bawah', 'servis_atas'],
-          description: 'ID teknik bola voli.',
+          enum: [
+            'passing_bawah',
+            'passing_atas',
+            'servis_bawah',
+            'servis_atas',
+            'sb_passing_dalam',
+            'sb_kontrol_bola',
+            'sb_menendang_punggung',
+            'sb_sundulan',
+          ],
+          description: 'ID teknik PJOK (bola voli atau sepak bola).',
         },
         prompt: {
           type: 'string',
@@ -328,7 +357,7 @@ app.post('/api/quiz/generate', async (req: Request, res: Response) => {
         model,
         input: promptText,
         system_instruction:
-          'Anda adalah guru PJOK ahli bola voli Indonesia. Keluarkan HANYA array JSON sesuai skema tanpa teks pembuka atau penutup.',
+          'Anda adalah guru PJOK ahli bola voli dan sepak bola Indonesia. Keluarkan HANYA array JSON sesuai skema tanpa teks pembuka atau penutup.',
         store: false,
         response_format: {
           type: 'text',

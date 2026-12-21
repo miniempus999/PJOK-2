@@ -89,8 +89,108 @@ export const TECHNIQUE_SPECS: TechniqueSpec[] = [
   },
 ];
 
+export const SOCCER_TECHNIQUE_SPECS: TechniqueSpec[] = [
+  {
+    id: 'sb_passing_dalam',
+    sport: 'sepak_bola',
+    title: 'Passing Kaki Dalam',
+    shortTitle: 'Passing Dalam',
+    cameraAngle: 'Seluruh badan sampai kaki terlihat (jarak 2,2–3,5 m)',
+    summary:
+      'Bola bergulir lurus dari arah depan menuju kakimu. Uji bukaan kaki dalam, tekukan lutut tumpuan, dan ayunan umpan kembali ke depan.',
+    idealSteps: [
+      'Berdiri 2,2–3,5 m menghadap layar agar badan sampai kaki terlihat penuh.',
+      'Tunggu bola bergulir lurus dari arah depan menuju lingkaran target.',
+      'Tekuk lutut tumpuan (kiri) lalu putar ujung kaki kanan sedikit ke luar.',
+      'Ayunkan kaki dalam ke depan untuk mengembalikan bola lurus ke depan.',
+    ],
+    commonMistakes: [
+      'Kaki tumpuan terlalu kaku atau jarak badan terlalu dekat ke kamera.',
+      'Ujung kaki menendang tidak diputar ke luar sehingga bola melenceng.',
+      'Badan miring berlebihan ke samping saat mengayun.',
+    ],
+  },
+  {
+    id: 'sb_kontrol_bola',
+    sport: 'sepak_bola',
+    title: 'Kontrol / Stop Bola',
+    shortTitle: 'Kontrol Bola',
+    cameraAngle: 'Seluruh badan sampai kaki terlihat (jarak 2,2–3,5 m)',
+    summary:
+      'Bola datang dari arah depan. Redam lajunya dengan kaki bagian dalam lalu tahan tenang hingga bola benar-benar BERHENTI untuk dianggap sukses.',
+    idealSteps: [
+      'Berdiri rileks menghadap arah datang bola (depan layar) jarak 2,2–3,5 m.',
+      'Tekuk kedua lutut agar pusat gravitasi rendah dan siap meredam.',
+      'Sambut bola dengan sisi dalam kaki tanpa menendang keras.',
+      'Tahan kaki tetap stabil hingga indikator lingkar penuh dan bola berhenti sempurna.',
+    ],
+    commonMistakes: [
+      'Menendang atau mendorong bola terlalu keras sehingga memantul menjauh.',
+      'Melepas kaki terlalu cepat sebelum bola benar-benar berhenti.',
+      'Lutut terlalu lurus sehingga badan mudah goyah.',
+    ],
+  },
+  {
+    id: 'sb_menendang_punggung',
+    sport: 'sepak_bola',
+    title: 'Menendang / Shooting',
+    shortTitle: 'Shooting',
+    cameraAngle: 'Seluruh badan sampai kaki terlihat (opsi samping sangat jelas)',
+    summary:
+      'Bola diletakkan DIAM sempurna di atas titik putih di depan kakimu. Lakukan ancang-ancang lalu ayun kaki kuat mengenai bola untuk menembak ke gawang!',
+    idealSteps: [
+      'Perhatikan bola diam di atas titik tembak putih di depan posisimu.',
+      'Posisikan kaki tumpuan di samping bola dengan lutut sedikit ditekuk.',
+      'Condongkan badan sedikit ke depan lalu ayunkan tungkai kanan cepat ke bola.',
+      'Lakukan gerak lanjut (follow-through) agar tembakan melesat ke gawang atas.',
+    ],
+    commonMistakes: [
+      'Badan terlalu condong ke belakang sehingga bola melambung jauh.',
+      'Ayunan kaki pelan atau tidak mengenai titik bola diam.',
+      'Kaki tumpuan terlalu jauh dari bola.',
+    ],
+  },
+  {
+    id: 'sb_sundulan',
+    sport: 'sepak_bola',
+    title: 'Menyundul (Heading)',
+    shortTitle: 'Menyundul',
+    cameraAngle: 'Ramah webcam laptop (cukup pinggang–kepala terlihat!)',
+    summary:
+      'Cocok dipakai di kelas sempit tanpa harus mundur jauh: bola melambung menuju dahi, sensor menilai postur bahu & dorongan badan.',
+    idealSteps: [
+      'Berdiri stabil menghadap layar (cukup pinggang ke atas terlihat jelas).',
+      'Buka kedua lengan sedikit di samping untuk keseimbangan badan.',
+      'Dorong dahi ke depan atas saat bola mencapai titik kontak di atas kepala.',
+      'Jaga kedua bahu sejajar dan mata tetap terbuka mengikuti arah bola.',
+    ],
+    commonMistakes: [
+      'Menutup mata atau memiringkan kepala saat bola mendekat.',
+      'Bola mengenai puncak kepala, bukan bagian dahi.',
+      'Bahu miring sebelah sehingga arah sundulan tidak lurus.',
+    ],
+  },
+];
+
+export const ALL_TECHNIQUE_SPECS: TechniqueSpec[] = [
+  ...TECHNIQUE_SPECS,
+  ...SOCCER_TECHNIQUE_SPECS,
+];
+
+export function isSoccerTechnique(id: TechniqueId): boolean {
+  return id.startsWith('sb_');
+}
+
+export function getTechniquesForSport(sport: string): TechniqueSpec[] {
+  return sport === 'sepak_bola' ? SOCCER_TECHNIQUE_SPECS : TECHNIQUE_SPECS;
+}
+
+export function getDefaultTechniqueForSport(sport: string): TechniqueId {
+  return sport === 'sepak_bola' ? 'sb_passing_dalam' : 'passing_bawah';
+}
+
 export function getTechniqueSpec(id: TechniqueId): TechniqueSpec {
-  return TECHNIQUE_SPECS.find((t) => t.id === id) ?? TECHNIQUE_SPECS[0];
+  return ALL_TECHNIQUE_SPECS.find((t) => t.id === id) ?? TECHNIQUE_SPECS[0];
 }
 
 function isVisible(p: PosePoint | undefined, minVis = 0.42): boolean {
@@ -222,7 +322,291 @@ export function evaluateTechnique(
 
   const metrics: MetricResult[] = [];
 
-  if (techniqueId === 'passing_bawah') {
+  if (techniqueId === 'sb_passing_dalam' || techniqueId === 'sb_kontrol_bola' || techniqueId === 'sb_menendang_punggung') {
+    const isShoot = techniqueId === 'sb_menendang_punggung';
+    const isControl = techniqueId === 'sb_kontrol_bola';
+
+    // 1. Tekukan lutut kaki tumpuan / kuda-kuda
+    const legsClearlyInFrame =
+      isInFrame(pose[hIdx], 0.5) &&
+      isInFrame(pose[kIdx], 0.55) &&
+      isInFrame(pose[aIdx], 0.52);
+
+    const kneeAngle = legsClearlyInFrame
+      ? jointAngleWith3DFallback(pose, worldPose, hIdx, kIdx, aIdx, aspectRatio, isFront)
+      : null;
+
+    const supportKneeEval = isControl
+      ? scoreRange(
+          kneeAngle,
+          112,
+          155,
+          95,
+          172,
+          'Angkat lutut sedikit',
+          'Tekuk kedua lutut agar empuk meredam bola',
+          'Kuda-kuda lutut lentur ideal',
+        )
+      : isShoot
+        ? scoreRange(
+            kneeAngle,
+            118,
+            165,
+            100,
+            178,
+            'Jangan terlalu jongkok saat menendang',
+            'Tekuk lutut tumpuan sedikit agar kuat',
+            'Lutut tumpuan mantap',
+          )
+        : scoreRange(
+            kneeAngle,
+            115,
+            162,
+            96,
+            176,
+            'Sedikit tegakkan lutut tumpuan',
+            'Tekuk lutut tumpuan agar stabil',
+            'Lutut tumpuan seimbang',
+          );
+
+    metrics.push({
+      id: 'knee',
+      label: isControl ? 'Tekukan lutut' : 'Lutut tumpuan',
+      value: kneeAngle !== null ? Math.round(kneeAngle) : null,
+      unit: '°',
+      targetText: isControl ? '112°–155°' : isShoot ? '118°–165°' : '115°–162°',
+      ...supportKneeEval,
+      angleTriplet: [hIdx, kIdx, aIdx],
+    });
+
+    // 2. Kaki penendang (sisi kanan/lawan) bila terlihat
+    const kickHipIdx = side === 'kanan' ? POSE_IDX.LEFT_HIP : POSE_IDX.RIGHT_HIP;
+    const kickKneeIdx = side === 'kanan' ? POSE_IDX.LEFT_KNEE : POSE_IDX.RIGHT_KNEE;
+    const kickAnkIdx = side === 'kanan' ? POSE_IDX.LEFT_ANKLE : POSE_IDX.RIGHT_ANKLE;
+    const kickClearlyInFrame =
+      isInFrame(pose[kickHipIdx], 0.48) &&
+      isInFrame(pose[kickKneeIdx], 0.5) &&
+      isInFrame(pose[kickAnkIdx], 0.45);
+    const kickAngle = kickClearlyInFrame
+      ? jointAngleWith3DFallback(pose, worldPose, kickHipIdx, kickKneeIdx, kickAnkIdx, aspectRatio, isFront)
+      : null;
+
+    if (kickClearlyInFrame && kickAngle !== null) {
+      const kickEval = scoreRange(
+        kickAngle,
+        isShoot ? 115 : 132,
+        180,
+        92,
+        185,
+        'Siapkan ayunan kaki lebih terbuka',
+        'Ayun kaki dengan lancar',
+        isShoot ? 'Tungkai siap menendang kuat' : 'Kaki siap kontak bola',
+      );
+      metrics.push({
+        id: 'kick_leg',
+        label: isControl ? 'Lutut peredam' : 'Ayunan kaki',
+        value: Math.round(kickAngle),
+        unit: '°',
+        targetText: isShoot ? '115°–180°' : '132°–180°',
+        ...kickEval,
+        angleTriplet: [kickHipIdx, kickKneeIdx, kickAnkIdx],
+      });
+    } else {
+      // Friendly hint metric when feet are cropped close to webcam
+      metrics.push({
+        id: 'kick_leg',
+        label: 'Visibilitas kaki',
+        value: null,
+        unit: '',
+        targetText: '2,2–3,5 m',
+        status: 'tidak_terlihat',
+        score: 0,
+        feedback: 'Mundur 2,2–3,5 m agar kaki terlihat utuh',
+      });
+    }
+
+    // 3. Lebar bukaan kaki (stabilitas kuda-kuda)
+    let stanceVal: number | null = null;
+    let stanceEval: { status: MetricStatus; score: number; feedback: string } = {
+      status: 'tidak_terlihat',
+      score: 0,
+      feedback: 'Tampilkan kedua mata kaki ke kamera',
+    };
+    if (isInFrame(ankL, 0.45) && isInFrame(ankR, 0.45) && isVisible(shL) && isVisible(shR)) {
+      const shW = Math.max(0.06, Math.abs(shR.x - shL.x) * aspectRatio);
+      const ankW = Math.abs(ankR.x - ankL.x) * aspectRatio;
+      stanceVal = Math.round((ankW / shW) * 100);
+      stanceEval = scoreRange(
+        stanceVal,
+        62,
+        165,
+        38,
+        205,
+        'Buka kaki selebar bahu agar stabil',
+        'Rapatkan sedikit jarak kedua kaki',
+        'Kuda-kuda kaki mantap',
+      );
+    }
+    metrics.push({
+      id: 'stance',
+      label: 'Lebar kaki',
+      value: stanceVal,
+      unit: '%',
+      targetText: '62%–165%',
+      ...stanceEval,
+    });
+
+    // 4. Keseimbangan bahu (selalu terbaca meski jarak dekat!)
+    let tiltVal: number | null = null;
+    let tiltEval: { status: MetricStatus; score: number; feedback: string } = {
+      status: 'tidak_terlihat',
+      score: 0,
+      feedback: 'Tampilkan kedua bahu ke kamera',
+    };
+    if (isVisible(shL) && isVisible(shR)) {
+      const dx = Math.abs(shR.x - shL.x) * aspectRatio;
+      const dy = Math.abs(shR.y - shL.y);
+      tiltVal = Math.round((Math.atan2(dy, Math.max(0.01, dx)) * 180) / Math.PI);
+      tiltEval = scoreRange(
+        tiltVal,
+        0,
+        isShoot ? 16 : 12,
+        0,
+        26,
+        'Jaga keseimbangan kedua bahu',
+        'Kurangi kemiringan badan berlebihan',
+        'Keseimbangan bahu ideal',
+      );
+    }
+    metrics.push({
+      id: 'shoulder_level',
+      label: 'Kesejajaran bahu',
+      value: tiltVal,
+      unit: '°',
+      targetText: isShoot ? '0°–16°' : '0°–12°',
+      ...tiltEval,
+    });
+  } else if (techniqueId === 'sb_sundulan') {
+    const nose = pose[POSE_IDX.NOSE];
+
+    // 1. Kesejajaran bahu (utama untuk sundulan lurus)
+    let tiltVal: number | null = null;
+    let tiltEval: { status: MetricStatus; score: number; feedback: string } = {
+      status: 'tidak_terlihat',
+      score: 0,
+      feedback: 'Tampilkan kedua bahu ke kamera',
+    };
+    if (isVisible(shL) && isVisible(shR)) {
+      const dx = Math.abs(shR.x - shL.x) * aspectRatio;
+      const dy = Math.abs(shR.y - shL.y);
+      tiltVal = Math.round((Math.atan2(dy, Math.max(0.01, dx)) * 180) / Math.PI);
+      tiltEval = scoreRange(
+        tiltVal,
+        0,
+        11,
+        0,
+        20,
+        'Sejajarkan kedua bahu saat menyundul',
+        'Jangan memiringkan bahu',
+        'Bahu sejajar lurus ideal',
+      );
+    }
+    metrics.push({
+      id: 'shoulder_level',
+      label: 'Kesejajaran bahu',
+      value: tiltVal,
+      unit: '°',
+      targetText: '0°–11°',
+      ...tiltEval,
+    });
+
+    // 2. Posisi kepala / leher tegak terhadap titik tengah bahu
+    let headCenterVal: number | null = null;
+    let headEval: { status: MetricStatus; score: number; feedback: string } = {
+      status: 'tidak_terlihat',
+      score: 0,
+      feedback: 'Hadapkan wajah ke arah datang bola',
+    };
+    if (isVisible(nose, 0.4) && isVisible(shL) && isVisible(shR)) {
+      const midShX = (shL.x + shR.x) / 2;
+      const shW = Math.max(0.06, Math.abs(shR.x - shL.x));
+      headCenterVal = Math.round((Math.abs(nose.x - midShX) / shW) * 100);
+      headEval = scoreRange(
+        headCenterVal,
+        0,
+        24,
+        0,
+        42,
+        'Posisikan dahi lurus di tengah bahu',
+        'Luruskan kepala menghadap bola',
+        'Posisi dahi tepat di tengah',
+      );
+    }
+    metrics.push({
+      id: 'head_align',
+      label: 'Posisi dahi',
+      value: headCenterVal,
+      unit: '%',
+      targetText: '≤ 24%',
+      ...headEval,
+    });
+
+    // 3. Bukaan lengan penyeimbang (tidak terlalu rapat/tinggi menutup wajah)
+    let armSpanVal: number | null = null;
+    let armSpanEval: { status: MetricStatus; score: number; feedback: string } = {
+      status: 'tidak_terlihat',
+      score: 0,
+      feedback: 'Tampilkan kedua lengan penyeimbang',
+    };
+    if (isVisible(wrL, 0.3) && isVisible(wrR, 0.3) && isVisible(shL) && isVisible(shR)) {
+      const shW = Math.max(0.06, Math.abs(shR.x - shL.x) * aspectRatio);
+      const wrW = Math.abs(wrR.x - wrL.x) * aspectRatio;
+      armSpanVal = Math.round((wrW / shW) * 100);
+      armSpanEval = scoreRange(
+        armSpanVal,
+        105,
+        215,
+        75,
+        255,
+        'Buka sedikit lengan di samping untuk keseimbangan',
+        'Turunkan sedikit rentangan tangan',
+        'Lengan penyeimbang ideal',
+      );
+    }
+    metrics.push({
+      id: 'arm_balance',
+      label: 'Keseimbangan tangan',
+      value: armSpanVal,
+      unit: '%',
+      targetText: '105%–215%',
+      ...armSpanEval,
+    });
+
+    // 4. Tekukan badan/torso bila pinggul terlihat
+    if (isVisible(shoulder) && isVisible(hip)) {
+      const dx = Math.abs(shoulder.x - hip.x) * aspectRatio;
+      const dy = Math.max(0.05, Math.abs(hip.y - shoulder.y));
+      const leanDeg = Math.round((Math.atan2(dx, dy) * 180) / Math.PI);
+      const leanEval = scoreRange(
+        leanDeg,
+        0,
+        18,
+        0,
+        28,
+        'Jaga badan tetap tegak stabil',
+        'Jangan terlalu membungkuk ke samping',
+        'Postur torso kuat & siap sundul',
+      );
+      metrics.push({
+        id: 'torso_upright',
+        label: 'Ketegakan badan',
+        value: leanDeg,
+        unit: '°',
+        targetText: '0°–18°',
+        ...leanEval,
+      });
+    }
+  } else if (techniqueId === 'passing_bawah') {
     if (isFront) {
       // 1. Kerapatan kedua pergelangan tangan (key front-view passing bawah cue!)
       let gapVal: number | null = null;
@@ -1177,6 +1561,63 @@ export function buildDemoPose(
   };
 
   if (viewAngle === 'depan') {
+    if (techniqueId === 'sb_passing_dalam' || techniqueId === 'sb_kontrol_bola' || techniqueId === 'sb_menendang_punggung') {
+      const isShoot = techniqueId === 'sb_menendang_punggung';
+      const isControl = techniqueId === 'sb_kontrol_bola';
+      const kickPulse = Math.max(0, Math.sin(phaseSec * (isShoot ? 2.4 : 2.0)));
+      const shY = lerp(0.30, 0.33) + breathe;
+      const hipY = lerp(0.51, 0.54) + breathe;
+      const tilt = lerp(0.05, 0);
+      const stanceSpread = lerp(0.04, isControl ? 0.11 : 0.095);
+
+      set(POSE_IDX.NOSE, 0.5, lerp(0.21, 0.24) + breathe);
+      set(POSE_IDX.LEFT_SHOULDER, 0.425, shY - tilt);
+      set(POSE_IDX.RIGHT_SHOULDER, 0.575, shY + tilt);
+      // Arms opened naturally for balance
+      set(POSE_IDX.LEFT_ELBOW, 0.36, 0.44 + breathe);
+      set(POSE_IDX.RIGHT_ELBOW, 0.64, 0.44 + breathe);
+      set(POSE_IDX.LEFT_WRIST, 0.31, 0.54 + breathe);
+      set(POSE_IDX.RIGHT_WRIST, 0.69, 0.54 + breathe);
+      set(POSE_IDX.LEFT_HIP, 0.445, hipY);
+      set(POSE_IDX.RIGHT_HIP, 0.555, hipY);
+      // Support leg (left) bent slightly
+      set(POSE_IDX.LEFT_KNEE, lerp(0.45, 0.41), lerp(0.71, 0.72));
+      set(POSE_IDX.LEFT_ANKLE, 0.5 - stanceSpread, 0.89);
+      set(POSE_IDX.LEFT_FOOT_INDEX, 0.5 - stanceSpread - 0.015, 0.915);
+      // Kicking / control leg (right) animates a clean swing
+      const kickLift = isControl ? kickPulse * 0.03 : kickPulse * (isShoot ? 0.11 : 0.065);
+      const kickOut = isControl ? 0.01 : kickPulse * (isShoot ? 0.03 : 0.04);
+      set(POSE_IDX.RIGHT_KNEE, 0.5 + stanceSpread * 0.88, 0.71 - kickLift * 0.45);
+      set(POSE_IDX.RIGHT_ANKLE, 0.5 + stanceSpread + kickOut, 0.89 - kickLift);
+      set(POSE_IDX.RIGHT_FOOT_INDEX, 0.5 + stanceSpread + kickOut + 0.035, 0.915 - kickLift);
+      return pts;
+    }
+
+    if (techniqueId === 'sb_sundulan') {
+      const nod = Math.sin(phaseSec * 2.5) * 0.018;
+      const tilt = lerp(0.05, 0);
+      const shY = lerp(0.32, 0.35) + breathe;
+      const hipY = lerp(0.53, 0.56) + breathe;
+      const wristSpread = lerp(0.08, 0.16);
+
+      set(POSE_IDX.NOSE, lerp(0.56, 0.5) + nod * 0.4, lerp(0.24, 0.25) + nod);
+      set(POSE_IDX.LEFT_SHOULDER, 0.425, shY - tilt);
+      set(POSE_IDX.RIGHT_SHOULDER, 0.575, shY + tilt);
+      set(POSE_IDX.LEFT_ELBOW, 0.37, 0.42 + breathe);
+      set(POSE_IDX.RIGHT_ELBOW, 0.63, 0.42 + breathe);
+      set(POSE_IDX.LEFT_WRIST, 0.5 - wristSpread, 0.47 + breathe);
+      set(POSE_IDX.RIGHT_WRIST, 0.5 + wristSpread, 0.47 + breathe);
+      set(POSE_IDX.LEFT_HIP, 0.445, hipY);
+      set(POSE_IDX.RIGHT_HIP, 0.555, hipY);
+      set(POSE_IDX.LEFT_KNEE, 0.42, 0.73);
+      set(POSE_IDX.RIGHT_KNEE, 0.58, 0.73);
+      set(POSE_IDX.LEFT_ANKLE, 0.41, 0.89);
+      set(POSE_IDX.RIGHT_ANKLE, 0.59, 0.89);
+      set(POSE_IDX.LEFT_FOOT_INDEX, 0.39, 0.915);
+      set(POSE_IDX.RIGHT_FOOT_INDEX, 0.61, 0.915);
+      return pts;
+    }
+
     if (techniqueId === 'passing_bawah') {
       const shY = lerp(0.30, 0.34) + breathe;
       const hipY = lerp(0.51, 0.56) + breathe;
@@ -1285,7 +1726,55 @@ export function buildDemoPose(
   }
 
   // Optional SIDE view demo poses
-  if (techniqueId === 'passing_bawah') {
+  if (techniqueId === 'sb_passing_dalam' || techniqueId === 'sb_kontrol_bola' || techniqueId === 'sb_menendang_punggung') {
+    const isShoot = techniqueId === 'sb_menendang_punggung';
+    const swing = Math.sin(phaseSec * (isShoot ? 2.5 : 2.0));
+    const hipX = 0.46;
+    const hipY = lerp(0.51, 0.55) + breathe;
+    const shoulderX = lerp(0.42, 0.49);
+    const shoulderY = lerp(0.32, 0.36) + breathe;
+
+    set(POSE_IDX.NOSE, shoulderX + 0.03, shoulderY - 0.10);
+    set(POSE_IDX.LEFT_SHOULDER, shoulderX - 0.015, shoulderY);
+    set(POSE_IDX.RIGHT_SHOULDER, shoulderX + 0.015, shoulderY);
+    set(POSE_IDX.LEFT_ELBOW, shoulderX - 0.07, shoulderY + 0.09);
+    set(POSE_IDX.LEFT_WRIST, shoulderX - 0.11, shoulderY + 0.18);
+    set(POSE_IDX.RIGHT_ELBOW, shoulderX + 0.06, shoulderY + 0.09);
+    set(POSE_IDX.RIGHT_WRIST, shoulderX + 0.11, shoulderY + 0.16);
+    set(POSE_IDX.LEFT_HIP, hipX - 0.01, hipY);
+    set(POSE_IDX.RIGHT_HIP, hipX + 0.01, hipY);
+    // Support leg left
+    set(POSE_IDX.LEFT_KNEE, lerp(0.46, 0.51), 0.72);
+    set(POSE_IDX.LEFT_ANKLE, 0.47, 0.89);
+    set(POSE_IDX.LEFT_FOOT_INDEX, 0.52, 0.91);
+    // Kicking leg right swings front-back
+    const footX = 0.46 + swing * (isShoot ? 0.16 : 0.1);
+    const footY = 0.88 - Math.abs(swing) * (isShoot ? 0.09 : 0.04);
+    set(POSE_IDX.RIGHT_KNEE, 0.46 + swing * 0.08, 0.72 - Math.max(0, swing) * 0.04);
+    set(POSE_IDX.RIGHT_ANKLE, footX, footY);
+    set(POSE_IDX.RIGHT_FOOT_INDEX, footX + 0.045, footY + 0.02);
+  } else if (techniqueId === 'sb_sundulan') {
+    const nod = Math.sin(phaseSec * 2.5) * 0.028;
+    const hipX = 0.47;
+    const hipY = lerp(0.52, 0.56) + breathe;
+    const shoulderX = 0.47 + nod * 0.5;
+    const shoulderY = lerp(0.32, 0.36) + breathe;
+    set(POSE_IDX.NOSE, shoulderX + 0.04 + nod, shoulderY - 0.10);
+    set(POSE_IDX.LEFT_SHOULDER, shoulderX - 0.015, shoulderY);
+    set(POSE_IDX.RIGHT_SHOULDER, shoulderX + 0.015, shoulderY);
+    set(POSE_IDX.LEFT_ELBOW, shoulderX - 0.07, shoulderY + 0.09);
+    set(POSE_IDX.LEFT_WRIST, shoulderX - 0.1, shoulderY + 0.17);
+    set(POSE_IDX.RIGHT_ELBOW, shoulderX + 0.06, shoulderY + 0.09);
+    set(POSE_IDX.RIGHT_WRIST, shoulderX + 0.1, shoulderY + 0.17);
+    set(POSE_IDX.LEFT_HIP, hipX - 0.01, hipY);
+    set(POSE_IDX.RIGHT_HIP, hipX + 0.01, hipY);
+    set(POSE_IDX.LEFT_KNEE, 0.50, 0.73);
+    set(POSE_IDX.RIGHT_KNEE, 0.44, 0.73);
+    set(POSE_IDX.LEFT_ANKLE, 0.52, 0.89);
+    set(POSE_IDX.RIGHT_ANKLE, 0.42, 0.89);
+    set(POSE_IDX.LEFT_FOOT_INDEX, 0.56, 0.91);
+    set(POSE_IDX.RIGHT_FOOT_INDEX, 0.46, 0.91);
+  } else if (techniqueId === 'passing_bawah') {
     const hipX = 0.44;
     const hipY = lerp(0.51, 0.56) + breathe;
     const shoulderX = lerp(0.45, 0.51);

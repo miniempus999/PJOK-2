@@ -120,6 +120,111 @@ export const DEFAULT_QUIZ_QUESTIONS: QuizQuestion[] = [
     correctIndex: 2,
     explanation: 'Telapak tangan terbuka dengan jari rapat membuat arah dan tenaga pukulan servis atas lebih terarah dan kuat.',
   },
+  // === Default Bank Soal Sepak Bola ===
+  {
+    id: 'sb-pd-1',
+    techniqueId: 'sb_passing_dalam',
+    prompt: 'Bagian kaki manakah yang paling tepat untuk melakukan umpan pendek akurat dalam sepak bola?',
+    options: [
+      'Ujung jari kaki',
+      'Kaki bagian dalam (sisi lengkung dalam)',
+      'Tumit kaki belakang',
+      'Bagian luar betis',
+    ],
+    correctIndex: 1,
+    explanation: 'Kaki bagian dalam memiliki bidang sentuh lebar sehingga arah passing datar lebih terkendali dan akurat.',
+  },
+  {
+    id: 'sb-pd-2',
+    techniqueId: 'sb_passing_dalam',
+    prompt: 'Di manakah posisi kaki tumpuan yang benar saat melakukan passing kaki dalam?',
+    options: [
+      'Jauh di belakang bola',
+      'Di samping bola dengan lutut sedikit ditekuk',
+      'Di depan bola menghadap gawang sendiri',
+      'Mengangkat tinggi di udara',
+    ],
+    correctIndex: 1,
+    explanation: 'Kaki tumpuan di samping bola dengan lutut sedikit ditekuk menjaga keseimbangan dan arah tendangan.',
+  },
+  {
+    id: 'sb-kb-1',
+    techniqueId: 'sb_kontrol_bola',
+    prompt: 'Apa tujuan menarik kaki sedikit ke belakang saat mengontrol bola datar yang datang?',
+    options: [
+      'Agar bola terpantul jauh ke lawan',
+      'Untuk meredam laju bola agar berhenti dekat kaki',
+      'Supaya wasit menghentikan permainan',
+      'Agar bola melambung tinggi di atas kepala',
+    ],
+    correctIndex: 1,
+    explanation: 'Gerakan menarik kaki meredam energi bola sehingga bola mudah dikuasai untuk aksi berikutnya.',
+  },
+  {
+    id: 'sb-kb-2',
+    techniqueId: 'sb_kontrol_bola',
+    prompt: 'Sikap kedua lutut yang ideal ketika bersiap menerima atau menghentikan bola adalah...',
+    options: [
+      'Lurus kaku terkunci',
+      'Ditekuk lentur dengan kaki selebar bahu',
+      'Berdiri dengan satu kaki di atas lutut',
+      'Rapat menempel tanpa jarak',
+    ],
+    correctIndex: 1,
+    explanation: 'Lutut yang lentur menurunkan pusat gravitasi sehingga siswa mudah menyesuaikan arah datangnya bola.',
+  },
+  {
+    id: 'sb-mp-1',
+    techniqueId: 'sb_menendang_punggung',
+    prompt: 'Agar tendangan keras ke gawang tidak melambung jauh di atas mistar, bagaimana posisi badan saat menendang?',
+    options: [
+      'Condong jauh ke belakang',
+      'Sedikit condong ke depan menghadap bola',
+      'Duduk miring ke samping',
+      'Menengadah ke langit',
+    ],
+    correctIndex: 1,
+    explanation: 'Condong sedikit ke depan membuat lintasan bola lebih datar, terarah, dan bertenaga menuju gawang.',
+  },
+  {
+    id: 'sb-mp-2',
+    techniqueId: 'sb_menendang_punggung',
+    prompt: 'Bagian kaki manakah yang umum dipakai untuk menghasilkan tendangan keras jarak jauh (shooting)?',
+    options: [
+      'Punggung kaki (kura-kura kaki)',
+      'Telapak kaki bawah',
+      'Tumit bagian belakang',
+      'Pergelangan kaki samping',
+    ],
+    correctIndex: 0,
+    explanation: 'Punggung kaki menghasilkan tenaga maksimal dan lintasan lurus saat melakukan shooting ke gawang.',
+  },
+  {
+    id: 'sb-sd-1',
+    techniqueId: 'sb_sundulan',
+    prompt: 'Bagian kepala manakah yang paling tepat dan aman untuk menyundul bola?',
+    options: [
+      'Ubun-ubun / puncak kepala',
+      'Dahi (kening bagian depan)',
+      'Bagian belakang kepala',
+      'Telinga samping',
+    ],
+    correctIndex: 1,
+    explanation: 'Dahi adalah bagian terkuat sehingga aman dari cedera sekaligus memudahkan mengarahkan bola.',
+  },
+  {
+    id: 'sb-sd-2',
+    techniqueId: 'sb_sundulan',
+    prompt: 'Bagaimana sikap mata dan bahu yang benar saat akan menyundul bola?',
+    options: [
+      'Menutup mata rapat dan bahu miring',
+      'Mata terbuka mengikuti bola dengan bahu sejajar stabil',
+      'Menoleh ke belakang sebelum bola tiba',
+      'Mengangkat kedua tangan menutup wajah',
+    ],
+    correctIndex: 1,
+    explanation: 'Mata tetap terbuka membantu ketepatan timing kontak dahi dengan bola dan menjaga keamanan.',
+  },
 ];
 
 export function loadQuizQuestions(): QuizQuestion[] {
@@ -127,7 +232,17 @@ export function loadQuizQuestions(): QuizQuestion[] {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_QUIZ_QUESTIONS;
     const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed) && parsed.length > 0) return parsed as QuizQuestion[];
+    if (Array.isArray(parsed) && parsed.length > 0) {
+      const list = parsed as QuizQuestion[];
+      const hasSoccer = list.some((q) => q.techniqueId?.startsWith('sb_'));
+      if (!hasSoccer) {
+        const soccerDefaults = DEFAULT_QUIZ_QUESTIONS.filter((q) =>
+          q.techniqueId.startsWith('sb_'),
+        );
+        return [...list, ...soccerDefaults];
+      }
+      return list;
+    }
     return DEFAULT_QUIZ_QUESTIONS;
   } catch {
     return DEFAULT_QUIZ_QUESTIONS;

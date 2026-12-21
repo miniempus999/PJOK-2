@@ -7,7 +7,7 @@ import {
   Tv,
   Upload,
 } from 'lucide-react';
-import { TECHNIQUE_SPECS } from '../lib/volleyballRules';
+import { getTechniquesForSport } from '../lib/volleyballRules';
 import {
   SPORT_BRANCHES,
   type BrandingConfig,
@@ -17,6 +17,7 @@ import { AthleticBanner } from './AthleticBanner';
 
 interface GuideViewProps {
   branding: BrandingConfig;
+  onChangeSport: (sport: 'bola_voli' | 'sepak_bola') => void;
   onOpenBranding: () => void;
   onStartTechnique: (id: TechniqueId) => void;
 }
@@ -46,9 +47,14 @@ const SETUP_STEPS = [
 
 export function GuideView({
   branding,
+  onChangeSport,
   onOpenBranding,
   onStartTechnique,
 }: GuideViewProps) {
+  const activeSport: 'bola_voli' | 'sepak_bola' =
+    branding.activeSport === 'sepak_bola' ? 'sepak_bola' : 'bola_voli';
+  const activeSpecs = getTechniquesForSport(activeSport);
+
   return (
     <main className="max-w-7xl mx-auto w-full px-4 md:px-8 py-6 md:py-8 space-y-8">
       <AthleticBanner
@@ -116,38 +122,56 @@ export function GuideView({
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-            {SPORT_BRANCHES.map((branch) => (
-              <div
-                key={branch.id}
-                className={`rounded-xl p-3.5 border space-y-1.5 ${
-                  branch.available
-                    ? 'bg-[#131A4D] border-[#131A4D] text-white'
-                    : 'bg-slate-50 border-slate-200 text-slate-800'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-display text-sm font-bold">{branch.label}</span>
-                  {branch.available ? (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#FACC15]">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Aktif</span>
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
-                      <Clock className="w-3 h-3" />
-                      <span>Segera</span>
-                    </span>
-                  )}
-                </div>
-                <p
-                  className={`text-xs leading-relaxed ${
-                    branch.available ? 'text-slate-200' : 'text-slate-600'
+            {SPORT_BRANCHES.map((branch) => {
+              const isSelected = branch.id === activeSport;
+              const isActiveClickable =
+                branch.available && (branch.id === 'bola_voli' || branch.id === 'sepak_bola');
+              return (
+                <button
+                  key={branch.id}
+                  type="button"
+                  disabled={!isActiveClickable}
+                  onClick={() => {
+                    if (isActiveClickable) {
+                      onChangeSport(branch.id as 'bola_voli' | 'sepak_bola');
+                    }
+                  }}
+                  className={`text-left rounded-xl p-3.5 border space-y-1.5 transition-colors ${
+                    isSelected
+                      ? 'bg-[#131A4D] border-[#FACC15] text-white ring-2 ring-[#FACC15]/40 cursor-pointer'
+                      : isActiveClickable
+                        ? 'bg-emerald-50/70 border-emerald-300 text-slate-900 hover:bg-emerald-100/70 cursor-pointer'
+                        : 'bg-slate-50 border-slate-200 text-slate-800 cursor-default'
                   }`}
                 >
-                  {branch.summary}
-                </p>
-              </div>
-            ))}
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-display text-sm font-bold">{branch.label}</span>
+                    {branch.available ? (
+                      <span
+                        className={`inline-flex items-center gap-1 text-[11px] font-bold ${
+                          isSelected ? 'text-[#FACC15]' : 'text-emerald-700'
+                        }`}
+                      >
+                        <CheckCircle2 className="w-3.5 h-3.5" />
+                        <span>{isSelected ? 'Dipilih' : 'Aktif'}</span>
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-500">
+                        <Clock className="w-3 h-3" />
+                        <span>Segera</span>
+                      </span>
+                    )}
+                  </div>
+                  <p
+                    className={`text-xs leading-relaxed ${
+                      isSelected ? 'text-slate-200' : 'text-slate-600'
+                    }`}
+                  >
+                    {branch.summary}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -179,13 +203,55 @@ export function GuideView({
         </div>
       </section>
 
+      {/* Sepak Bola Camera Tip */}
+      {activeSport === 'sepak_bola' && (
+        <section className="rounded-2xl bg-[#131A4D] text-white p-5 md:p-6 border border-[#FACC15]/40 shadow-sm space-y-2">
+          <h3 className="font-display text-lg font-bold text-[#FACC15]">
+            Tips Kamera untuk Latihan Sepak Bola
+          </h3>
+          <p className="text-sm text-slate-200 leading-relaxed">
+            Untuk teknik kaki (<strong>Passing Dalam, Kontrol Bola, dan Shooting</strong>), minta
+            siswa berdiri <strong>2,2–3,5 meter</strong> di depan kamera agar tubuh dari kepala
+            sampai mata kaki terlihat utuh. Bila ruang kelas sempit atau memakai webcam laptop,
+            pilih materi <strong>Menyundul (Heading)</strong> karena cukup pinggang ke atas saja
+            yang masuk bingkai!
+          </p>
+        </section>
+      )}
+
       {/* Technique Breakdown Cards */}
       <section className="space-y-4">
-        <h2 className="font-display text-xl md:text-2xl font-bold text-[#131A4D]">
-          Rubrik Teknik Dasar Bola Voli
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl md:text-2xl font-bold text-[#131A4D]">
+            Rubrik Teknik Dasar {activeSport === 'sepak_bola' ? 'Sepak Bola' : 'Bola Voli'}
+          </h2>
+          <div className="flex items-center gap-1 p-1 bg-slate-200/80 rounded-xl">
+            <button
+              type="button"
+              onClick={() => onChangeSport('bola_voli')}
+              className={`min-h-[36px] px-3.5 rounded-lg text-xs font-extrabold cursor-pointer ${
+                activeSport === 'bola_voli'
+                  ? 'bg-[#131A4D] text-white'
+                  : 'text-slate-700 hover:bg-white/70'
+              }`}
+            >
+              Bola Voli
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeSport('sepak_bola')}
+              className={`min-h-[36px] px-3.5 rounded-lg text-xs font-extrabold cursor-pointer ${
+                activeSport === 'sepak_bola'
+                  ? 'bg-[#131A4D] text-white'
+                  : 'text-slate-700 hover:bg-white/70'
+              }`}
+            >
+              Sepak Bola
+            </button>
+          </div>
+        </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {TECHNIQUE_SPECS.map((spec, idx) => (
+          {activeSpecs.map((spec, idx) => (
             <article
               key={spec.id}
               className="bg-white border border-slate-200 rounded-2xl overflow-hidden flex flex-col justify-between shadow-sm"

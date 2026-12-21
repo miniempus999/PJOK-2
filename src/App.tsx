@@ -8,6 +8,7 @@ import { GuideView } from './components/GuideView';
 import { QuizBankView } from './components/QuizBankView';
 import { TestQuizModal } from './components/TestQuizModal';
 import { Court3DView } from './components/Court3DView';
+import { SoccerCourt3DView } from './components/SoccerCourt3DView';
 import { BrandingModal } from './components/BrandingModal';
 import {
   DEFAULT_CALIBRATION,
@@ -20,7 +21,11 @@ import {
   type TechniqueEvaluation,
   type TechniqueId,
 } from './types/pjok';
-import { getTechniqueSpec } from './lib/volleyballRules';
+import {
+  getDefaultTechniqueForSport,
+  getTechniqueSpec,
+  isSoccerTechnique,
+} from './lib/volleyballRules';
 import { AudioCoach } from './lib/audioFeedback';
 import type { BallEvent } from './lib/volleyballPhysics';
 import {
@@ -44,6 +49,7 @@ import {
   loadBranding,
   saveBranding,
   type BrandingConfig,
+  type SportBranchId,
 } from './lib/brandingStorage';
 import { disposePoseLandmarker, type ModelQuality } from './lib/poseLandmarker';
 
@@ -195,6 +201,41 @@ export default function App() {
     },
     [resetSession],
   );
+
+  const handleChangeSport = useCallback(
+    (sport: 'bola_voli' | 'sepak_bola') => {
+      setBranding((prev) => ({ ...prev, activeSport: sport as SportBranchId }));
+      const needsSwitch =
+        (sport === 'sepak_bola' && !isSoccerTechnique(techniqueIdRef.current)) ||
+        (sport === 'bola_voli' && isSoccerTechnique(techniqueIdRef.current));
+      if (needsSwitch) {
+        const nextTech = getDefaultTechniqueForSport(sport);
+        setTechniqueId(nextTech);
+        setTestModeActive(false);
+        setTestResults([]);
+        resetSession();
+        setEvaluation(null);
+      }
+      showToast(
+        sport === 'sepak_bola'
+          ? 'Cabang aktif: Sepak Bola'
+          : 'Cabang aktif: Bola Voli',
+      );
+    },
+    [resetSession, showToast],
+  );
+
+  const activeSport: 'bola_voli' | 'sepak_bola' =
+    branding.activeSport === 'sepak_bola' ? 'sepak_bola' : 'bola_voli';
+
+  useEffect(() => {
+    const needsSwitch =
+      (activeSport === 'sepak_bola' && !isSoccerTechnique(techniqueId)) ||
+      (activeSport === 'bola_voli' && isSoccerTechnique(techniqueId));
+    if (needsSwitch) {
+      setTechniqueId(getDefaultTechniqueForSport(activeSport));
+    }
+  }, [activeSport, techniqueId]);
 
   const handleStartTest = useCallback(() => {
     setCalibration((prev) => ({ ...prev, showBall: true }));
@@ -445,6 +486,8 @@ export default function App() {
       {activeView === 'latihan' && (
         <main className="flex-1 min-h-0 w-full flex flex-col">
           <PoseStage
+            activeSport={activeSport}
+            onChangeSport={handleChangeSport}
             techniqueId={techniqueId}
             onSelectTechnique={handleSelectTechnique}
             sourceMode={sourceMode}
@@ -503,8 +546,33 @@ export default function App() {
       )}
 
       {activeView === 'lapangan' && (
-        <main className="flex-1 min-h-0 w-full flex flex-col">
-          <Court3DView />
+        <main className="relative flex-1 min-h-0 w-full flex flex-col">
+          {/* Sleek floating sport switcher pill over 3D pitch/court */}
+          <div className="pointer-events-auto absolute top-3 left-1/2 -translate-x-1/2 z-30 flex items-center gap-0.5 p-1 rounded-xl bg-[#0F172A]/90 border border-white/15 shadow-lg">
+            <button
+              type="button"
+              onClick={() => handleChangeSport('bola_voli')}
+              className={`h-8 px-3 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                activeSport === 'bola_voli'
+                  ? 'bg-[#FACC15] text-[#0F172A]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              Bola Voli
+            </button>
+            <button
+              type="button"
+              onClick={() => handleChangeSport('sepak_bola')}
+              className={`h-8 px-3 rounded-lg text-xs font-extrabold cursor-pointer whitespace-nowrap transition-colors ${
+                activeSport === 'sepak_bola'
+                  ? 'bg-[#FACC15] text-[#0F172A]'
+                  : 'text-slate-200 hover:bg-white/10'
+              }`}
+            >
+              Sepak Bola
+            </button>
+          </div>
+          {activeSport === 'sepak_bola' ? <SoccerCourt3DView /> : <Court3DView />}
         </main>
       )}
 
@@ -512,6 +580,7 @@ export default function App() {
         <QuizBankView
           questions={quizQuestions}
           branding={branding}
+          onChangeSport={handleChangeSport}
           onOpenBranding={() => setBrandingOpen(true)}
           onSaveQuestion={handleSaveQuizQuestion}
           onSaveManyQuestions={handleSaveManyQuizQuestions}
@@ -525,6 +594,7 @@ export default function App() {
         <ScoresView
           records={records}
           branding={branding}
+          onChangeSport={handleChangeSport}
           onOpenBranding={() => setBrandingOpen(true)}
           onDeleteRecord={(id) => setRecords((prev) => prev.filter((r) => r.id !== id))}
           onClearAll={() => {
@@ -537,8 +607,14 @@ export default function App() {
       {activeView === 'panduan' && (
         <GuideView
           branding={branding}
+          onChangeSport={handleChangeSport}
           onOpenBranding={() => setBrandingOpen(true)}
           onStartTechnique={(id) => {
+            if (isSoccerTechnique(id)) {
+              setBranding((prev) => ({ ...prev, activeSport: 'sepak_bola' }));
+            } else {
+              setBranding((prev) => ({ ...prev, activeSport: 'bola_voli' }));
+            }
             handleSelectTechnique(id);
             setActiveView('latihan');
           }}
