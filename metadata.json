@@ -1,0 +1,6 @@
+{
+  "name": "VoliTrack PJOK",
+  "description": "Sensor kamera dan analisis kerangka tubuh untuk teknik dasar bola voli di Papan Interaktif Digital (PID) sekolah.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
